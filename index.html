@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeliveryVerdict — AI-adjudicated delivery disputes on GenLayer</title>
+<meta name="description" content="Frontend demo for DeliveryVerdict v2, a GenLayer Intelligent Contract that adjudicates delivery disputes with a full case lifecycle.">
+<style>
+:root{--bg:#0b1020;--card:#141b33;--card2:#1a2342;--ink:#eef1ff;--mut:#9aa6cc;--acc:#7c5cff;--acc2:#22c7a9;--warn:#ffb84d;--bad:#ff6b7a;--line:#26305a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#2a1e63 0,var(--bg) 55%);color:var(--ink);line-height:1.55}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 64px}
+header{padding:36px 0 8px}.badge{display:inline-block;background:var(--card2);border:1px solid var(--line);color:var(--acc2);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+h1{font-size:clamp(30px,6vw,46px);margin:14px 0 8px;line-height:1.12}h1 span{color:var(--acc)}
+.sub{color:var(--mut);font-size:17px;max-width:680px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 6px}
+a.btn,button.btn{background:var(--acc);color:#fff;text-decoration:none;border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:15px;cursor:pointer}
+a.btn.ghost,button.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+section{margin-top:38px}h2{font-size:23px;margin:0 0 6px}.hint{color:var(--mut);margin:0 0 16px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;flex:1 1 120px;text-align:center}
+.step b{display:block;font-size:15px;letter-spacing:.04em}.step small{color:var(--mut)}
+.arrow{color:var(--acc2);font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h3{margin:0 0 4px;font-size:17px}.card p{color:var(--mut);margin:0 0 12px;font-size:14px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,textarea,select{width:100%;background:#0e1430;border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:10px 12px;font-size:15px}
+textarea{min-height:74px;resize:vertical}
+code{background:#0e1430;border:1px solid var(--line);border-radius:8px;padding:2px 7px;font-size:13px;word-break:break-all}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.timeline{border-left:3px solid var(--line);margin:6px 0 0 8px;padding-left:20px}
+.tl{position:relative;padding:0 0 18px}.tl:before{content:"";position:absolute;left:-29px;top:5px;width:13px;height:13px;border-radius:50%;background:var(--acc)}
+.tl.ok:before{background:var(--acc2)}.tl.bad:before{background:var(--bad)}
+.tl b{display:block}.tl span{color:var(--mut);font-size:14px}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.pill.refund{background:#3a1620;color:var(--bad)}.pill.release{background:#0f2e28;color:var(--acc2)}
+.rules{margin:0;padding-left:20px;color:var(--mut)}.rules li{margin:6px 0}.rules b{color:var(--ink)}
+.note{background:#171233;border:1px solid #3a2d7a;border-radius:14px;padding:14px 16px;color:#cfc6ff;font-size:14px}
+footer{margin-top:48px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);padding-top:18px}
+a{color:#a48fff}
+#walletStatus{font-size:14px;color:var(--mut);margin-top:8px}
+pre{background:#0e1430;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;font-size:13px;color:#c9d4ff}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="badge">GenLayer Studio · Intelligent Contract</span>
+  <h1>Delivery<span>Verdict</span></h1>
+  <p class="sub">Delivery disputes, judged on-chain. Buyer and seller submit evidence,
+  GenLayer validators run an LLM under the Equivalence Principle, and the ruling —
+  <b>refund</b>, <b>release</b>, or <b>split</b> — is stored per case, with one appeal.</p>
+  <div class="cta">
+    <a class="btn" href="https://explorer-studio.genlayer.com/address/0xe732042D02779afDd109878EFC3260Be73015b21">View contract on explorer</a>
+    <a class="btn ghost" href="https://github.com/reksim/genlayer-delivery-verdict">Contract source</a>
+    <a class="btn ghost" href="#try">Try the flow</a>
+  </div>
+  <p class="hint">Contract <code class="mono">0xe732042D02779afDd109878EFC3260Be73015b21</code> (Studio, chain 61999)</p>
+</header>
+
+<section>
+  <h2>Case lifecycle</h2>
+  <p class="hint">Every transition validates the caller and the current status. Illegal transitions are rejected by the contract.</p>
+  <div class="flow">
+    <div class="step"><b>OPEN</b><small>case filed, deadline set</small></div><div class="arrow">→</div>
+    <div class="step"><b>EVIDENCE</b><small>each party submits its own</small></div><div class="arrow">→</div>
+    <div class="step"><b>READY</b><small>both sides in (or deadline)</small></div><div class="arrow">→</div>
+    <div class="step"><b>RULED</b><small>validators judge</small></div><div class="arrow">→</div>
+    <div class="step"><b>APPEALED</b><small>one appeal, new evidence</small></div><div class="arrow">→</div>
+    <div class="step"><b>FINAL</b><small>ruling locked</small></div>
+  </div>
+</section>
+
+<section>
+  <h2>Adjudication rules</h2>
+  <p class="hint">Written into the validator prompt; the verdict must match across validators.</p>
+  <div class="card"><ol class="rules">
+    <li><b>Burden of proof</b> — claims need verifiable facts, not assertions.</li>
+    <li><b>Tracking matches the order address</b> → <b>release</b> to the seller.</li>
+    <li><b>No proof of shipment, or delivery to a different city</b> → <b>refund</b> to the buyer.</li>
+    <li><b>Silent by the deadline</b> → that party loses.</li>
+    <li><b>Shared fault</b> → <b>split</b>.</li>
+    <li>Only facts in the submitted evidence are weighed.</li>
+  </ol></div>
+</section>
+
+<section>
+  <h2>Proof: case 0, end to end</h2>
+  <p class="hint">A real case run on Studio — opened, evidenced, judged, appealed, and finalized. Read it yourself via <code>get_case(0)</code>.</p>
+  <div class="card"><div class="timeline">
+    <div class="tl"><b>Case opened</b><span>Buyer vs seller, order reference and disputed amount recorded, evidence deadline set.</span></div>
+    <div class="tl"><b>Both evidence submissions in</b><span>Buyer: parcel never arrived. Seller: tracking shows delivery — to Surabaya.</span></div>
+    <div class="tl bad"><b>Judge → <span class="pill refund">REFUND</span></b><span>Rule 3: delivery went to a different city than the buyer's order address (Bandung). Tx <code class="mono">0xf8528f73…950611</code></span></div>
+    <div class="tl"><b>Seller appeals with new evidence</b><span>Carrier GPS + photo proof: Surabaya was only the sorting hub; final delivery was to the Bandung order address.</span></div>
+    <div class="tl ok"><b>Appeal judge → <span class="pill release">FINAL: RELEASE</span></b><span>Rule 2: new evidence proves delivery to the order address, materially changing the balance. Tx <code class="mono">0x1090b455…7bee</code></span></div>
+  </div></div>
+</section>
+
+<section id="try">
+  <h2>Try the flow</h2>
+  <p class="hint">Demo forms below mirror the contract calls. This page never asks for a private key:
+  connect your own browser wallet if you have one, or run the same calls in
+  <a href="https://studio.genlayer.com">GenLayer Studio</a> against the contract address above.</p>
+  <div class="cta">
+    <button class="btn" id="connectBtn" type="button">Connect wallet (optional)</button>
+  </div>
+  <div id="walletStatus">No wallet connected — read-only demo mode.</div>
+
+  <div class="grid" style="margin-top:18px">
+    <form class="card" data-call="open_case">
+      <h3>1 · open_case</h3><p>File a dispute. Only a party to the case may open it.</p>
+      <label>Buyer address</label><input name="buyer" placeholder="0x…" required>
+      <label>Seller address</label><input name="seller" placeholder="0x…" required>
+      <label>Order reference</label><input name="order_ref" placeholder="ORD-2026-001" required>
+      <label>Disputed amount</label><input name="amount" type="number" min="1" placeholder="100" required>
+      <label>Evidence window (seconds, 60 – 2,592,000)</label><input name="evidence_window" type="number" min="60" max="2592000" value="86400" required>
+      <div class="cta"><button class="btn" type="submit">Preview call</button></div>
+    </form>
+
+    <form class="card" data-call="submit_evidence">
+      <h3>2 · submit_evidence</h3><p>Each party submits only its own evidence, once, before the deadline.</p>
+      <label>Case ID</label><input name="case_id" type="number" min="0" value="0" required>
+      <label>Your evidence</label><textarea name="evidence" placeholder="Tracking ID, carrier, delivery city, timestamps…" required></textarea>
+      <div class="cta"><button class="btn" type="submit">Preview call</button></div>
+    </form>
+
+    <form class="card" data-call="judge">
+      <h3>3 · judge</h3><p>Rejected until both sides submitted or the deadline passed. Validators must agree on the verdict.</p>
+      <label>Case ID</label><input name="case_id" type="number" min="0" value="0" required>
+      <div class="cta"><button class="btn" type="submit">Preview call</button></div>
+    </form>
+
+    <form class="card" data-call="appeal">
+      <h3>4 · appeal</h3><p>One appeal per case, with new evidence. The appeal ruling is final.</p>
+      <label>Case ID</label><input name="case_id" type="number" min="0" value="0" required>
+      <label>New evidence</label><textarea name="evidence" placeholder="What materially changes the balance?" required></textarea>
+      <div class="cta"><button class="btn" type="submit">Preview call</button></div>
+    </form>
+  </div>
+
+  <pre id="preview" hidden></pre>
+  <div class="note" style="margin-top:16px">To execute for real: open
+    <a href="https://studio.genlayer.com">GenLayer Studio</a>, load contract
+    <code class="mono">0xe732042D02779afDd109878EFC3260Be73015b21</code>, and call the same
+    methods with your own testnet wallet. Fees use test tokens.</div>
+</section>
+
+<footer>
+  DeliveryVerdict v2 · Built for the GenLayer Builder program (Projects).
+  Contract: <a href="https://github.com/reksim/genlayer-delivery-verdict">github.com/reksim/genlayer-delivery-verdict</a> ·
+  Explorer: <a href="https://explorer-studio.genlayer.com/address/0xe732042D02779afDd109878EFC3260Be73015b21">contract</a>
+</footer>
+</div>
+
+<script>
+const CONTRACT = "0xe732042D02779afDd109878EFC3260Be73015b21";
+const status = document.getElementById("walletStatus");
+document.getElementById("connectBtn").addEventListener("click", async () => {
+  if (!window.ethereum) {
+    status.textContent = "No browser wallet found — stay in read-only demo mode, or use GenLayer Studio with a testnet wallet.";
+    return;
+  }
+  try {
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    status.textContent = "Connected: " + accounts[0] + " (your wallet, your keys — this page never sees a private key).";
+  } catch (e) {
+    status.textContent = "Wallet connection declined — read-only demo mode.";
+  }
+});
+const preview = document.getElementById("preview");
+document.querySelectorAll("form[data-call]").forEach((form) => {
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const args = Object.fromEntries(new FormData(form).entries());
+    preview.hidden = false;
+    preview.textContent =
+      "// Demo preview — execute in GenLayer Studio with your own testnet wallet\n" +
+      "contract: " + CONTRACT + "\n" +
+      "method:   " + form.dataset.call + "\n" +
+      "args:     " + JSON.stringify(args, null, 2);
+    preview.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+});
+</script>
+</body>
+</html>
